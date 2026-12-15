@@ -6,7 +6,7 @@
     "rev": "2a86327542da20c428eccba05ecb0657375e5ad1"
   },
   "lib/forge-std": {
-    "rev": "e4aef94c1768803a16fe19f7ce8b65defd027cfd"
+    "rev": "6b72d0fcba36f39e07cf08bbe66a0d1525011e1f"
   },
   "lib/openzeppelin-contracts": {
     "rev": "dbb6104ce834628e473d2173bbc9d47f81a9eec3"
