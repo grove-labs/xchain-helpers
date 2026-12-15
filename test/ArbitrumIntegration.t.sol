@@ -7,6 +7,34 @@ import { ArbitrumBridgeTesting } from "src/testing/bridges/ArbitrumBridgeTesting
 import { ArbitrumForwarder }     from "src/forwarders/ArbitrumForwarder.sol";
 import { ArbitrumReceiver }      from "src/receivers/ArbitrumReceiver.sol";
 
+interface IArbitrumBridge {
+    function activeOutbox() external view returns (address);
+}
+
+interface IOutbox {
+    function l2ToL1Sender() external view returns (address);
+}
+
+contract L2ToL1SenderRecorder {
+
+    IArbitrumBridge public immutable bridge;
+
+    address public l2Sender;
+    uint256 public count;
+
+    constructor(address _bridge) {
+        bridge = IArbitrumBridge(_bridge);
+    }
+
+    function record() external {
+        require(msg.sender == address(bridge), "only-bridge");
+
+        l2Sender = IOutbox(bridge.activeOutbox()).l2ToL1Sender();
+        count++;
+    }
+
+}
+
 contract ArbitrumIntegrationTest is IntegrationBaseTest {
 
     using ArbitrumBridgeTesting for *;
@@ -41,6 +69,25 @@ contract ArbitrumIntegrationTest is IntegrationBaseTest {
 
     function test_robinhoodChain() public {
         runCrossChainTests(getChain("robinhood_chain").createFork());
+    }
+
+    function test_l2ToL1Sender() public {
+        initBaseContracts(getChain("arbitrum_one").createFork());
+
+        ( address underlyingBridge, ) = abi.decode(bridge.extraData, (address, address));
+        L2ToL1SenderRecorder recorder = new L2ToL1SenderRecorder(underlyingBridge);
+
+        destination.selectFork();
+        vm.prank(destinationAuthority);
+        ArbitrumForwarder.sendMessageL2toL1(
+            address(recorder),
+            abi.encodeCall(L2ToL1SenderRecorder.record, ())
+        );
+
+        relayDestinationToSource();
+
+        assertEq(recorder.count(),    1);
+        assertEq(recorder.l2Sender(), destinationAuthority);
     }
 
     function initSourceReceiver() internal override pure returns (address) {
