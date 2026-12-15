@@ -138,12 +138,10 @@ library ArbitrumBridgeTesting {
     function relayMessagesToDestination(Bridge storage bridge, bool switchToDestinationFork) internal {
         bridge.destination.selectFork();
 
-        ( address underlyingBridge, ) = abi.decode(bridge.extraData, ( address, address ));
-
         Vm.Log[] memory logs = RecordedLogs.getLogs();
         for (; bridge.lastSourceLogIndex < logs.length; bridge.lastSourceLogIndex++) {
             Vm.Log memory log = logs[bridge.lastSourceLogIndex];
-            if (log.topics[0] == MESSAGE_DELIVERED_TOPIC && log.emitter == underlyingBridge) {
+            if (log.topics[0] == MESSAGE_DELIVERED_TOPIC && log.emitter == abi.decode(bridge.extraData, (address))) {
                 (,, address sender,,,) = abi.decode(log.data, (address, uint8, address, bytes32, uint256, uint64));
                 // We need both the current event and InboxMessageDelivered that follows for all the relevant data
                 // It should be the next one, but when working with ERC20Inbox, a Transfer event is emitted in between
